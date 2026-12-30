@@ -1,0 +1,49 @@
+name: Repochurn check
+description: Warns on pull requests about files you probably forgot, risky hotspots and who should review.
+branding:
+  icon: activity
+  color: blue
+inputs:
+  base:
+    description: Branch or commit to compare with. Defaults to the pull request's base branch.
+    default: ''
+  since:
+    description: How far back to look, for example 90d, 6 months or 1y.
+    default: 12 months
+  fail-on:
+    description: Fail the job at this risk level, medium or high. Empty never fails it.
+    default: ''
+  comment:
+    description: Post the result as a pull request comment, and update it on every push.
+    default: 'true'
+  token:
+    description: Token used for the comment. Needs the "pull-requests write" permission.
+    default: ${{ github.token }}
+outputs:
+  level:
+    description: The risk level, low, medium or high.
+    value: ${{ steps.check.outputs.level }}
+runs:
+  using: composite
+  steps:
+    - id: node
+      shell: bash
+      run: node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 12) ? 0 : 1)' || echo "old=true" >> "$GITHUB_OUTPUT"
+    - if: steps.node.outputs.old == 'true'
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --ignore-scripts --no-audit --no-fund --loglevel=error && npm run --silent build
+    - id: check
+      shell: bash
+      run: bash "$ACTION_PATH/scripts/action.sh"
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        BASE: ${{ inputs.base }}
+        SINCE: ${{ inputs.since }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        COMMENT: ${{ inputs.comment }}
+        PULL_REQUEST: ${{ github.event.pull_request.number }}
+        GH_TOKEN: ${{ inputs.token }}
