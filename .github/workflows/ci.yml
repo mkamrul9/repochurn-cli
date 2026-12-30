@@ -13,10 +13,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
-    # Both Node versions share a machine, because macOS machines are scarce.
+    # GitHub often has no free Apple silicon machine, so macOS runs on Intel and
+    # both Node versions share a machine.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
