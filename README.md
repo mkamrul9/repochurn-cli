@@ -3,6 +3,7 @@
 ---
 
 ## 📖 What the Tool Does
+
 `repochurn-cli` is a **Node.js command‑line utility** that analyses a Git repository’s *churn* – the frequency and magnitude of changes to each file over time.  It walks the commit history, aggregates line‑addition/deletion/modification counts, identifies hotspots, and can emit the results in **JSON**, **CSV**, or **Markdown**.  By surfacing which files change most often, teams can:
 
 * Detect technical debt early
@@ -13,14 +14,16 @@
 ---
 
 ## 🎯 Why the Project Exists
+
 - **Code‑base health:** Continuous insight into file‑level churn helps keep the code stable.
-- **Risk management:** High‑churn files are statistically more error‑prone; the tool highlights them automatically.
-- **Data‑driven workflows:** Generates machine‑readable reports that can be consumed by dashboards or CI checks.
-- **Lightweight & extensible:** No heavyweight dependencies, easy to drop into existing projects or CI pipelines.
+* **Risk management:** High‑churn files are statistically more error‑prone; the tool highlights them automatically.
+* **Data‑driven workflows:** Generates machine‑readable reports that can be consumed by dashboards or CI checks.
+* **Lightweight & extensible:** No heavyweight dependencies, easy to drop into existing projects or CI pipelines.
 
 ---
 
 ## 🚀 Core Features
+
 | Feature | Description | CLI Example |
 |---------|-------------|-------------|
 | **Full repository churn report** | Calculates total additions, deletions, and modifications per file. | `repochurn-cli analyze .` |
@@ -34,12 +37,15 @@
 ---
 
 ## 🛠️ Getting Started
+
 ### Prerequisites
+
 - **Node.js** ≥ 18
-- **npm** ≥ 9 (or **yarn** / **pnpm**) 
-- A **Git** repository you want to analyse.
+* **npm** ≥ 9 (or **yarn** / **pnpm**)
+* A **Git** repository you want to analyse.
 
 ### Installation
+
 ```bash
 # Global install (adds the `repochurn-cli` command to PATH)
 npm i -g repochurn-cli
@@ -47,7 +53,9 @@ npm i -g repochurn-cli
 # Or as a dev‑dependency in a project
 npm i -D repochurn-cli
 ```
+
 ### Basic Usage
+
 ```bash
 # Analyse the current repository and output a Markdown report
 repochurn-cli analyze . --format md > CHURN_REPORT.md
@@ -55,8 +63,11 @@ repochurn-cli analyze . --format md > CHURN_REPORT.md
 # Analyse only the last 90 days and output JSON
 repochurn-cli analyze . --since "90 days ago" --format json
 ```
+
 ### Configuration File (optional)
+
 Create a `.repochurnrc` in the repository root:
+
 ```json
 {
   "since": "2024-01-01",
@@ -65,33 +76,42 @@ Create a `.repochurnrc` in the repository root:
   "format": "json"
 }
 ```
+
 The CLI will automatically merge these defaults with any command‑line flags you pass.
 
 ---
 
 ## 📚 Documentation
+
 - **README** – This file (quick start, feature list, usage examples).
-- **PROJECT_OVERVIEW.md** – High‑level architecture and roadmap (see `docs/PROJECT_OVERVIEW.md`).
-- **ARCHITECTURE.md** – Mermaid diagram of the internal component layout (in `docs/`).
-- **DEVELOPMENT.md** – How to run tests, add new output formats, and work on the codebase (`docs/DEVELOPMENT.md`).
-- **CODE_QUALITY_GUIDELINES.md** – Recommended practices for keeping the project production‑grade (`CODE_QUALITY_GUIDELINES.md`).
+* **PROJECT_OVERVIEW.md** – High‑level architecture and roadmap (see `docs/PROJECT_OVERVIEW.md`).
+* **ARCHITECTURE.md** – Mermaid diagram of the internal component layout (in `docs/`).
+* **DEVELOPMENT.md** – How to run tests, add new output formats, and work on the codebase (`docs/DEVELOPMENT.md`).
+* **CODE_QUALITY_GUIDELINES.md** – Recommended practices for keeping the project production‑grade (`CODE_QUALITY_GUIDELINES.md`).
 
 ---
 
 ## 🤝 Contributing
+
 1. **Fork** the repository and clone your fork.
 2. Create a feature branch:
+
    ```bash
    git checkout -b feat/<your‑feature>
    ```
+
 3. Install dependencies:
+
    ```bash
    npm ci
    ```
+
 4. Run the lint and test suite before committing:
+
    ```bash
    npm run lint && npm test
    ```
+
 5. Make your changes, add or update tests, and update documentation if you alter the public API.
 6. Commit using **Conventional Commits** (e.g., `feat: add CSV output`).
 7. Push and open a Pull Request.  CI will automatically run lint, tests, and a smoke‑test of the CLI.
@@ -100,8 +120,7 @@ The CLI will automatically merge these defaults with any command‑line flags yo
 ---
 
 ## 📄 License
+
 `repochurn-cli` is released under the **MIT License**.  See the `LICENSE` file for the full text.
 
 ---
-
-*Prepared by Antigravity AI – your coding co‑pilot.*
