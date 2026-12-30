@@ -54,7 +54,13 @@ function readDetails(cwd: string, [shallow, head, branch]: string[]): Pick<Repo,
 
 /** Handles bare repositories, and explains why any other folder could not be opened. */
 async function openBare(target: string, cwd: string): Promise<Repo> {
-    if ((await tryGit(['rev-parse', '--git-dir'], cwd)) === null) {
+    try {
+        await git(['rev-parse', '--git-dir'], cwd);
+    } catch (err) {
+        if (!(err instanceof GitError)) throw err;
+        if (err.stderr.includes('dubious ownership')) {
+            throw new RepoChurnError('Git will not read this folder, because it belongs to another user.', `If you trust it, run: git config --global --add safe.directory "${cwd.replace(/\\/g, '/')}"`);
+        }
         throw new RepoChurnError(`"${path.resolve(target)}" is not a git repository.`, 'Run this inside a repository, or pass a GitHub repository like vercel/next.js.');
     }
     const info = await tryGit(['rev-parse', ...DETAILS], cwd);

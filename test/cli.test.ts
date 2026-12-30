@@ -67,6 +67,11 @@ describe('command line', { concurrency: 4 }, () => {
             assert.ok(!/\n\s+at /.test(stderr), `no stack trace for ${args.join(' ')}`);
         }
     });
+    it('says so when git refuses a folder that belongs to someone else', async () => {
+        const { code, stderr } = await run([], dir, { GIT_TEST_ASSUME_DIFFERENT_OWNER: '1' });
+        assert.equal(code, 2);
+        assert.match(stderr, /belongs to another user[\s\S]*safe\.directory/);
+    });
     it('explains a file, compares and backtests', async () => {
         const [explained, compared, tested, help] = await Promise.all([
             run(['explain', 'a.ts'], path.join(dir, 'src')),
