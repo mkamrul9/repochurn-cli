@@ -1,126 +1,165 @@
-# repochurn-cli
+# repochurn
 
----
+[![CI](https://github.com/mkamrul9/repochurn-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/mkamrul9/repochurn-cli/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## 📖 What the Tool Does
+**Find the files that cost you the most, and what you forgot to change.**
 
-`repochurn-cli` is a **Node.js command‑line utility** that analyses a Git repository’s *churn* – the frequency and magnitude of changes to each file over time.  It walks the commit history, aggregates line‑addition/deletion/modification counts, identifies hotspots, and can emit the results in **JSON**, **CSV**, or **Markdown**.  By surfacing which files change most often, teams can:
-
-* Detect technical debt early
-* Prioritise testing and code‑review effort on volatile files
-* Make data‑driven refactoring decisions
-* Integrate churn metrics into CI pipelines for quality gates
-
----
-
-## 🎯 Why the Project Exists
-
-- **Code‑base health:** Continuous insight into file‑level churn helps keep the code stable.
-* **Risk management:** High‑churn files are statistically more error‑prone; the tool highlights them automatically.
-* **Data‑driven workflows:** Generates machine‑readable reports that can be consumed by dashboards or CI checks.
-* **Lightweight & extensible:** No heavyweight dependencies, easy to drop into existing projects or CI pipelines.
-
----
-
-## 🚀 Core Features
-
-| Feature | Description | CLI Example |
-|---------|-------------|-------------|
-| **Full repository churn report** | Calculates total additions, deletions, and modifications per file. | `repochurn-cli analyze .` |
-| **Date‑range filtering** | Restrict analysis to a specific window (e.g., last 30 days). | `repochurn-cli analyze . --since 2024-01-01 --until 2024-02-01` |
-| **File pattern inclusion/exclusion** | Focus on certain directories or ignore generated files. | `repochurn-cli analyze . --include "src/**/*.js" --exclude "node_modules/**"` |
-| **Hotspot identification** | Shows the top N most‑churny files. | `repochurn-cli analyze . --top 10` |
-| **Multiple output formats** | JSON for programmatic consumption, CSV for spreadsheets, Markdown for human‑readable reports. | `repochurn-cli analyze . --format json` |
-| **CI integration** | Emit a JSON report that can break builds when churn thresholds are exceeded. | `repochurn-cli analyze . --format json --fail-on-threshold 500` |
-| **Config file support** | Default options can be stored in a `.repochurnrc` file at the project root. | Automatically read when present. |
-
----
-
-## 🛠️ Getting Started
-
-### Prerequisites
-
-- **Node.js** ≥ 18
-* **npm** ≥ 9 (or **yarn** / **pnpm**)
-* A **Git** repository you want to analyse.
-
-### Installation
+Your git history already knows which files keep breaking, which ones always change together, and who understands them. `repochurn` reads it and tells you in a few seconds.
 
 ```bash
-# Global install (adds the `repochurn-cli` command to PATH)
-npm i -g repochurn-cli
-
-# Or as a dev‑dependency in a project
-npm i -D repochurn-cli
+npx github:mkamrul9/repochurn-cli
 ```
 
-### Basic Usage
+Run it inside any git repository. It works offline, in any language, with no account, token or setup. You need Node.js 22.12 or newer and git.
+
+![Report for vitejs/vite: a treemap where the biggest, strongest coloured boxes are the hotspots](docs/report.png)
+
+## Check a branch before you merge it
+
+```console
+$ repochurn check
+
+  Risk: MEDIUM  2 files changed compared with origin/main, 2 lines of code
+
+  ● Maybe forgotten  test/types/fastify.tst.ts
+    Not in this change, but 60% of changes to test/types/instance.tst.ts also changed it (9 times).
+
+  ● Hotspot  lib/reply.js
+    Ranks 2 of 48 source files: 33 changes since 2025-12-30, 18 of them bug fixes.
+
+  WHO TO ASK FOR REVIEW
+  Matteo Collina  29% of recent work on these files: lib/reply.js
+  Manuel Spigolon  17% of recent work on these files: lib/reply.js, test/types/instance.tst.ts
+```
+
+`check` compares your branch, including uncommitted edits, with the history before it:
+
+- **Maybe forgotten:** files that usually change along with the ones you touched, but are not in this change.
+- **Hotspot:** files where changes and bug fixes pile up, so they deserve a closer look.
+- **Large change:** more than 400 lines of code.
+- **New to you:** files you have never changed that mostly belong to someone else.
+- **Reviewers:** who worked on these files most, with newer work counting more.
+
+### On every pull request
+
+```yaml
+# .github/workflows/repochurn.yml
+name: Repochurn
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the check needs the history
+      - uses: mkamrul9/repochurn-cli@main
+        with:
+          fail-on: high # optional: medium or high
+```
+
+It posts one comment and updates it on every push. Pull requests from forks get the result in the job summary instead, because GitHub gives them a read-only token.
+
+### As a pre-commit hook
 
 ```bash
-# Analyse the current repository and output a Markdown report
-repochurn-cli analyze . --format md > CHURN_REPORT.md
-
-# Analyse only the last 90 days and output JSON
-repochurn-cli analyze . --since "90 days ago" --format json
+repochurn check --staged --fail-on high
 ```
 
-### Configuration File (optional)
+## See where the work goes
 
-Create a `.repochurnrc` in the repository root:
+```console
+$ repochurn vitejs/vite --since 1y
+
+  vitejs/vite  main · 30 Dec 2025 to 30 Dec 2026
+  1,130 commits · 233 people · 1,456 files changed · +68,406 -35,968
+
+  HOTSPOTS  change often and are big: review, test and simplify these first
+  file                                        heat  changes  fixes  lines  people
+  packages/…/src/node/plugins/css.ts  ████████ 100       73     37  3,705      33
+  packages/vite/src/node/config.ts    ██████░░  71       60     21  2,784      21
+  packages/vite/src/node/build.ts     ████░░░░  52       52     20  2,003      20
+
+  The top 10 files are 2% of the source files that changed, but took 23% of changes and 27% of bug-fix changes.
+```
+
+The full output also shows files that change together, files that depend on one person, weekly activity, and how often AI-assisted changes needed a follow-up fix compared with the rest.
+
+| Command | What it does |
+|---|---|
+| `repochurn [target]` | Hotspots, linked files and knowledge risks. The target is a folder, `owner/repo` on GitHub, or a git URL. |
+| `repochurn check [base]` | Risk check for the current branch. |
+| `repochurn explain <file>` | One file's history: owners, linked files, recent changes. |
+| `repochurn report --open` | Interactive page for the browser, in a single file you can share. |
+| `repochurn compare <a> <b>` | Two repositories side by side. |
+| `repochurn backtest` | Tests the ranking against your own past. |
+
+Common options, all listed by `repochurn <command> --help`:
+
+```bash
+repochurn --since 6mo --top 20                # period and list length
+repochurn packages/web                        # one folder of a monorepo
+repochurn --include "src/**" --exclude docs   # gitignore-style patterns
+repochurn -o hotspots.csv                     # also .json, .md and .html
+```
+
+To install it for good: `npm install --global github:mkamrul9/repochurn-cli`
+
+## Does the ranking mean anything?
+
+You can test that on your own code. `repochurn backtest` ranks files using only the history up to a past date, then counts where bug fixes landed afterwards. These are the ten top files in six projects, ranked in January 2026 and checked against the rest of the year:
+
+| Project | Later bug-fix changes | The top 10 got | They are this share of source files | And this share of source lines |
+|---|--:|--:|--:|--:|
+| vite | 735 | **24%** | 0.7% | 23% |
+| django | 776 | **12%** | 1.0% | 12% |
+| fastify | 125 | **54%** | 14% | 53% |
+| gin | 47 | **53%** | 18% | 64% |
+| express | 46 | **20%** | 12% | 62% |
+| flask | 6 | **100%** | 20% | 69% |
+
+So the top files get far more bug fixes than an average file. Per line of code they are about the same as the rest, and in Express they did better. Flask had too few fixes to say anything. Use the ranking to decide where review, tests and refactoring pay off. Don't read it as a verdict on the code or its authors.
+
+## Configuration
+
+Optional. Put a `.repochurnrc` file in your repository. Command-line options win over it.
 
 ```json
 {
-  "since": "2024-01-01",
-  "until": "2024-12-31",
-  "exclude": ["node_modules/**", "dist/**"],
-  "format": "json"
+  "since": "6 months",
+  "top": 15,
+  "exclude": ["docs", "**/*.gen.ts"],
+  "failOn": "high"
 }
 ```
 
-The CLI will automatically merge these defaults with any command‑line flags you pass.
+All settings: `since`, `until`, `top`, `format`, `include`, `exclude`, `allFiles`, `includeBots`, `defaultExcludes`, `failOn`.
 
----
+Lockfiles, build output, vendored, minified and generated files are left out by default, and so are bot commits and commits listed in `.git-blame-ignore-revs`.
 
-## 📚 Documentation
+## Use it from code
 
-- **README** – This file (quick start, feature list, usage examples).
-* **PROJECT_OVERVIEW.md** – High‑level architecture and roadmap (see `docs/PROJECT_OVERVIEW.md`).
-* **ARCHITECTURE.md** – Mermaid diagram of the internal component layout (in `docs/`).
-* **DEVELOPMENT.md** – How to run tests, add new output formats, and work on the codebase (`docs/DEVELOPMENT.md`).
-* **CODE_QUALITY_GUIDELINES.md** – Recommended practices for keeping the project production‑grade (`CODE_QUALITY_GUIDELINES.md`).
+```js
+import { analyze, check } from 'repochurn-cli';
 
----
+const report = await analyze('.', { since: '90d' });
+console.log(report.hotspots[0].path);
 
-## 🤝 Contributing
+const { level, findings } = await check('.');
+```
 
-1. **Fork** the repository and clone your fork.
-2. Create a feature branch:
+## Privacy
 
-   ```bash
-   git checkout -b feat/<your‑feature>
-   ```
+Everything runs on your computer. The only network access is `git clone`, when you ask for a remote repository, into a temporary folder that is deleted afterwards.
 
-3. Install dependencies:
+## More
 
-   ```bash
-   npm ci
-   ```
+- [How it works](docs/PROJECT_OVERVIEW.md): formulas, limits and code layout
+- [Changelog](CHANGELOG.md), including how to upgrade from version 2
+- [Contributing](CONTRIBUTING.md)
 
-4. Run the lint and test suite before committing:
-
-   ```bash
-   npm run lint && npm test
-   ```
-
-5. Make your changes, add or update tests, and update documentation if you alter the public API.
-6. Commit using **Conventional Commits** (e.g., `feat: add CSV output`).
-7. Push and open a Pull Request.  CI will automatically run lint, tests, and a smoke‑test of the CLI.
-8. Ensure the PR checklist passes (see **CODE_QUALITY_GUIDELINES.md** for the full checklist).
-
----
-
-## 📄 License
-
-`repochurn-cli` is released under the **MIT License**.  See the `LICENSE` file for the full text.
-
----
+MIT licensed.
