@@ -1,40 +1,67 @@
 {
   "name": "repochurn-cli",
-  "version": "2.0.0",
-  "description": "CLI tool to analyze GitHub repository churn — hotspots, velocity, contributors, and risk scoring",
-  "main": "dist/index.js",
-  "bin": {
-    "repochurn": "dist/index.js"
-  },
-  "scripts": {
-    "build": "tsc",
-    "start": "node dist/index.js",
-    "dev": "tsx src/index.ts",
-    "dev:analyze": "tsx src/index.ts analyze",
-    "lint": "tsc --noEmit"
-  },
+  "version": "3.0.0",
+  "description": "Find the files that cost you the most, and what you forgot to change. Git hotspots, change coupling, bus factor and a pre-merge risk check. No account or token needed.",
   "keywords": [
     "git",
     "churn",
-    "hotspot",
-    "analysis",
-    "cli",
-    "github",
-    "devtools"
+    "hotspots",
+    "code-quality",
+    "technical-debt",
+    "bus-factor",
+    "change-coupling",
+    "code-review",
+    "reviewers",
+    "pull-request",
+    "github-action",
+    "ci",
+    "cli"
   ],
-  "author": "",
+  "homepage": "https://github.com/mkamrul9/repochurn-cli#readme",
+  "bugs": "https://github.com/mkamrul9/repochurn-cli/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mkamrul9/repochurn-cli.git"
+  },
   "license": "MIT",
-  "type": "commonjs",
+  "author": "mkamrul9 (https://github.com/mkamrul9)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "repochurn": "dist/cli.js",
+    "repochurn-cli": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "assets"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/cli.js",
+    "dev": "tsx src/cli.ts",
+    "lint": "tsc -p tsconfig.test.json",
+    "test": "node --import tsx --test \"test/*.test.ts\"",
+    "clean": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\"",
+    "prepublishOnly": "npm run clean && npm run lint && npm test && npm run build",
+    "prepare": "tsc"
+  },
+  "dependencies": {
+    "chalk": "^5.6.2",
+    "commander": "^15.0.0"
+  },
   "devDependencies": {
     "@types/node": "^25.9.1",
     "tsx": "^4.22.4",
     "typescript": "^6.0.3"
-  },
-  "dependencies": {
-    "axios": "^1.16.1",
-    "boxen": "^8.0.1",
-    "chalk": "^5.6.2",
-    "commander": "^15.0.0",
-    "dotenv": "^17.4.2"
   }
 }

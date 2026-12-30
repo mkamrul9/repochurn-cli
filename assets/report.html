@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Churn report</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f6f6f5, #111111);
+  --surface: light-dark(#ffffff, #191919);
+  --text: light-dark(#191919, #efefef);
+  --muted: light-dark(#5f5f5f, #a3a3a3);
+  --line: light-dark(#e3e3e1, #2e2e2e);
+  --accent: light-dark(#2370cd, #519ced);
+  --bar: light-dark(#257de0, #338ced);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 32px 20px 56px; }
+h1 { font-size: 26px; line-height: 1.2; margin: 0 0 4px; overflow-wrap: anywhere; }
+h2 { font-size: 17px; margin: 0; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 24px 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+.tile b { display: block; font-size: 28px; line-height: 1.2; font-weight: 650; }
+.tile span { color: var(--muted); font-size: 14px; }
+.note { border-left: 3px solid #fbb315; padding: 8px 14px; margin: 16px 0 0; background: var(--surface); }
+.filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
+input, select { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+input { flex: 1 1 260px; max-width: 420px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+section { margin-bottom: 16px; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 24px; margin-bottom: 14px; }
+.legend { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.ramp { width: 120px; height: 10px; border-radius: 3px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; }
+#map { position: relative; height: 540px; overflow: hidden; }
+.cell { position: absolute; border-radius: 3px; overflow: hidden; padding: 3px 6px; font-size: 12px; line-height: 1.3; cursor: pointer; white-space: nowrap; text-overflow: ellipsis; }
+.cell:hover { filter: brightness(1.12); }
+.cell.on { outline: 3px solid var(--text); outline-offset: -3px; }
+.dir { position: absolute; font-size: 12px; color: var(--muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 2px; }
+#detail { border-left: 1px solid var(--line); padding-left: 18px; min-width: 0; }
+#detail h3 { font-size: 15px; margin: 0 0 8px; overflow-wrap: anywhere; }
+#detail h4 { font-size: 13px; margin: 16px 0 4px; color: var(--muted); font-weight: 600; }
+#detail ul { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+#detail li { display: flex; gap: 8px; justify-content: space-between; padding: 2px 0; }
+#detail li > :first-child { overflow-wrap: anywhere; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; font-size: 13px; white-space: nowrap; }
+th button { all: unset; cursor: pointer; }
+th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.path { font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; min-width: 220px; }
+tbody tr.pick { cursor: pointer; }
+tbody tr.pick:hover, tbody tr.on { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.link { all: unset; cursor: pointer; font: inherit; }
+.link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.more { font: inherit; margin-top: 12px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: none; color: inherit; cursor: pointer; }
+#weeks { display: block; width: 100%; height: 130px; }
+#weeks rect.bar { fill: var(--bar); }
+#weeks g:hover rect.bar { opacity: .75; }
+.axis { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; }
+#tip { position: fixed; z-index: 9; pointer-events: none; max-width: 360px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-size: 13px; box-shadow: 0 4px 18px rgb(0 0 0 / .18); overflow-wrap: anywhere; }
+#tip b { display: block; font-size: 14px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+.two > section { margin: 0; min-width: 0; }
+#pairs .path { min-width: 140px; }
+footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
+a { color: var(--accent); }
+@media (max-width: 860px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+  #detail { border-left: 0; border-top: 1px solid var(--line); padding: 14px 0 0; }
+  #map { height: 400px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="name"></h1>
+    <p class="muted" id="window"></p>
+    <div id="warnings"></div>
+  </header>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="filters">
+    <input id="search" type="search" placeholder="Filter by path" aria-label="Filter files by path">
+    <select id="kind" aria-label="Kind of file"><option value="">All kinds</option></select>
+  </div>
+
+  <section class="card">
+    <div class="head">
+      <div><h2>Where the work goes</h2><p class="sub">Each box is a file. Bigger means more lines, stronger colour means more changes. Big and strong is a hotspot.</p></div>
+      <div class="legend"><span>1 change</span><span class="ramp" id="ramp"></span><span id="most"></span></div>
+    </div>
+    <div class="split">
+      <div id="map" role="img" aria-label="Treemap of changed files. The table below has the same values."></div>
+      <div id="detail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="head"><div><h2>Hotspots</h2><p class="sub">Heat combines how often a file changes with its size. The hottest file is 100.</p></div></div>
+    <div class="scroll"><table id="files"><thead></thead><tbody></tbody></table></div>
+    <button class="more" id="more" type="button">Show more</button>
+  </section>
+
+  <section class="card">
+    <div class="head"><div><h2>Commits per week</h2><p class="sub" id="pace"></p></div></div>
+    <svg id="weeks" preserveAspectRatio="none" role="img" aria-label="Commits per week"></svg>
+    <div class="axis"><span id="from"></span><span id="to"></span></div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <div class="head"><div><h2>Files that change together</h2><p class="sub">When one changes, the other usually does too. Pairs with matching names, like a file and its test, are left out.</p></div></div>
+      <div class="scroll"><table id="pairs"></table></div>
+    </section>
+    <section class="card">
+      <div class="head"><div><h2>People</h2><p class="sub" id="bus"></p></div></div>
+      <div class="scroll"><table id="people"></table></div>
+    </section>
+  </div>
+  <footer>Made with <a href="https://github.com/mkamrul9/repochurn-cli">repochurn</a>. This page works offline and sends nothing anywhere.</footer>
+</main>
+<div id="tip" hidden></div>
+
+<script type="application/json" id="data">/*REPORT_DATA*/</script>
+<script>
+'use strict';
+const report = JSON.parse(document.getElementById('data').textContent);
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => n.toLocaleString('en');
+const pct = (n) => (n > 0 && n < 0.01 ? '<1%' : Math.round(n * 100) + '%');
+const date = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const base = (p) => p.slice(p.lastIndexOf('/') + 1);
+
+// Repository text is untrusted, so it only ever reaches the page through textContent.
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in node ? (node[k] = v) : node.setAttribute(k, v);
+  node.append(...children);
+  return node;
+}
+
+const RAMP = ['#cce3fd', '#b6d5f8', '#9dc8f7', '#84b9f3', '#6aabf1', '#519ced', '#338ced', '#257de0', '#2370cd', '#1b64be', '#1757ac', '#0f4a96', '#0e3d7e'];
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const most = Math.max(...report.hotspots.map((f) => f.changes), 1);
+/** Few changes fade into the background, many stand out, in light and in dark mode. */
+function shade(changes) {
+  const t = most === 1 ? 0 : Math.sqrt((changes - 1) / (most - 1));
+  const step = Math.round(t * (RAMP.length - 1));
+  const index = dark.matches ? RAMP.length - 1 - step : step;
+  return { background: RAMP[index], ink: index >= 7 ? '#ffffff' : '#191919' };
+}
+
+const tip = $('tip');
+function showTip(event, title, ...lines) {
+  tip.replaceChildren(el('b', { textContent: title }), ...lines.map((textContent) => el('div', { textContent })));
+  tip.hidden = false;
+  const { width, height } = tip.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(event.clientX + 14, innerWidth - width - 8)) + 'px';
+  tip.style.top = (event.clientY + 18 + height > innerHeight ? event.clientY - height - 10 : event.clientY + 18) + 'px';
+}
+const hideTip = () => { tip.hidden = true; };
+
+// Header and headline numbers
+document.title = report.target.name + ' churn report';
+$('name').textContent = report.target.name;
+$('window').textContent = `${date(report.window.since)} to ${date(report.window.until)} · ${report.target.branch} · ${report.target.commit.slice(0, 8)}`;
+$('warnings').replaceChildren(...report.warnings.map((textContent) => el('p', { className: 'note', textContent })));
+const tile = (value, label) => el('div', { className: 'card tile' }, el('b', { textContent: value }), el('span', { textContent: label }));
+const c = report.concentration;
+$('tiles').append(
+  tile(fmt(report.totals.commits), `commits by ${fmt(report.totals.contributors)} ${report.totals.contributors === 1 ? 'person' : 'people'}`),
+  tile(fmt(report.rankedFiles), report.hotspots.every((f) => f.category === 'source') ? 'source files changed' : 'files changed'),
+  ...(c ? [tile(pct(c.shareOfChanges), `of changes landed in just ${c.files} files (${pct(c.shareOfFiles)})`)] : []),
+  tile(fmt(report.knowledge.busFactor), report.knowledge.busFactor === 1 ? 'person knows most of the changed files' : 'people hold most of the knowledge (bus factor)'),
+  ...(report.ai ? [tile(pct(report.ai.share), 'of commits are labelled AI-assisted')] : []),
+);
+
+// Treemap: squarified, nested by folder
+function tree(files) {
+  const root = { name: '', children: new Map(), value: 0 };
+  for (const file of files) {
+    let node = root;
+    root.value += file.lines;
+    const parts = file.path.split('/');
+    parts.forEach((name, i) => {
+      const key = (i === parts.length - 1 ? 'f:' : 'd:') + name;
+      if (!node.children.has(key)) node.children.set(key, { name, children: new Map(), value: 0 });
+      node = node.children.get(key);
+      node.value += file.lines;
+    });
+    node.file = file;
+  }
+  return root;
+}
+function squarify(nodes, x, y, w, h, place) {
+  nodes = [...nodes].sort((a, b) => b.value - a.value);
+  let total = nodes.reduce((sum, n) => sum + n.value, 0);
+  while (nodes.length && w > 0 && h > 0) {
+    const side = Math.min(w, h);
+    const scale = (w * h) / total;
+    const worst = (row, sum) => Math.max(...row.map((n) => {
+      const thick = (sum * scale) / side, long = (n.value * scale) / thick;
+      return Math.max(thick / long, long / thick);
+    }));
+    const row = [nodes.shift()];
+    let sum = row[0].value;
+    while (nodes.length && worst([...row, nodes[0]], sum + nodes[0].value) <= worst(row, sum)) {
+      sum += nodes[0].value;
+      row.push(nodes.shift());
+    }
+    const thick = (sum * scale) / side;
+    let at = 0;
+    for (const n of row) {
+      const long = (n.value * scale) / thick;
+      if (w >= h) place(n, x, y + at, thick, long); else place(n, x + at, y, long, thick);
+      at += long;
+    }
+    if (w >= h) { x += thick; w -= thick; } else { y += thick; h -= thick; }
+    total -= sum;
+  }
+}
+
+let selected = report.hotspots[0] ?? null;
+function drawMap(files) {
+  const map = $('map');
+  const parts = [];
+  const place = (depth, prefix) => (node, x, y, w, h) => {
+    if (node.file) {
+      if (w < 1 || h < 1) return;
+      const f = node.file;
+      const { background, ink } = shade(f.changes);
+      const cell = el('div', { className: f === selected ? 'cell on' : 'cell', textContent: w > 44 && h > 20 ? node.name : '' });
+      Object.assign(cell.style, { left: x + 'px', top: y + 'px', width: Math.max(1, w - 2) + 'px', height: Math.max(1, h - 2) + 'px', background, color: ink, padding: w > 44 && h > 20 ? '' : '0' });
+      cell.onpointermove = (e) => showTip(e, f.path, `${fmt(f.changes)} changes, ${fmt(f.fixes)} bug fixes`, `${fmt(f.lines)} lines, heat ${f.score}`);
+      cell.onpointerleave = hideTip;
+      cell.onclick = () => select(f);
+      parts.push(cell);
+      return;
+    }
+    let name = prefix + node.name;
+    while (node.children.size === 1 && !node.children.values().next().value.file) {
+      node = node.children.values().next().value;
+      name += '/' + node.name;
+    }
+    const label = depth < 3 && w > 70 && h > 44 ? 18 : 0;
+    if (label) {
+      const dir = el('div', { className: 'dir', textContent: name });
+      Object.assign(dir.style, { left: x + 'px', top: y + 'px', width: w - 4 + 'px' });
+      parts.push(dir);
+    }
+    squarify(node.children.values(), x, y + label, w - (label ? 3 : 0), h - label - (label ? 3 : 0), place(depth + 1, label ? '' : name + '/'));
+  };
+  const root = tree(files);
+  squarify(root.children.values(), 0, 0, map.clientWidth, map.clientHeight, place(1, ''));
+  map.replaceChildren(...(parts.length ? parts : [el('p', { className: 'muted', textContent: 'No files match.' })]));
+}
+function drawLegend() {
+  const colors = dark.matches ? [...RAMP].reverse() : RAMP;
+  $('ramp').style.background = `linear-gradient(to right, ${colors.join(',')})`;
+  $('most').textContent = fmt(most);
+}
+
+function select(file) {
+  selected = file;
+  draw();
+}
+function drawDetail() {
+  const f = selected;
+  if (!f) return $('detail').replaceChildren(el('p', { className: 'muted', textContent: 'No source files changed in this period.' }));
+  const list = (rows) => el('ul', {}, ...rows.map(([a, b]) => el('li', {}, el('span', { textContent: a }), el('span', { className: 'num muted', textContent: b }))));
+  const partners = report.coupling.filter((p) => p.a === f.path || p.b === f.path).slice(0, 6);
+  $('detail').replaceChildren(
+    el('h3', { textContent: f.path }),
+    list([['Heat', `${f.score} (#${f.rank})`], ['Changes', fmt(f.changes)], ['Bug fixes', fmt(f.fixes)], ['Lines', fmt(f.lines)], ['Added / deleted', `+${fmt(f.added)} / -${fmt(f.deleted)}`], ['Last changed', date(f.lastChanged)]]),
+    el('h4', { textContent: `Who changes it (${fmt(f.people)})` }), list(f.authors.map((a) => [a.name, pct(a.share)])),
+    ...(partners.length ? [el('h4', { textContent: 'Changes together with' }), list(partners.map((p) => [p.a === f.path ? p.b : p.a, pct(p.strength)]))] : []),
+  );
+}
+
+// Hotspot table
+const COLUMNS = [
+  ['File', (f) => f.path, 'path'], ['Heat', (f) => f.score, 'num'], ['Changes', (f) => f.changes, 'num'], ['Fixes', (f) => f.fixes, 'num'],
+  ['Lines', (f) => f.lines, 'num'], ['People', (f) => f.people, 'num'], ['Most changes by', (f) => f.authors[0].name, ''], ['Last changed', (f) => f.lastChanged, ''],
+];
+let sort = { column: 1, down: true };
+let limit = 25;
+function drawTable(files) {
+  const value = COLUMNS[sort.column][1];
+  const rows = [...files].sort((a, b) => {
+    const x = value(a), y = value(b);
+    return (typeof x === 'number' ? x - y : x.localeCompare(y)) * (sort.down ? -1 : 1) || a.rank - b.rank;
+  });
+  $('files').tHead.replaceChildren(el('tr', {}, ...COLUMNS.map(([name, , kind], i) => {
+    const active = sort.column === i;
+    const button = el('button', { type: 'button', textContent: name + (active ? (sort.down ? ' ↓' : ' ↑') : '') });
+    button.onclick = () => { sort = { column: i, down: active ? !sort.down : kind === 'num' }; draw(); $('files').tHead.querySelectorAll('button')[i].focus(); };
+    return el('th', { className: kind === 'num' ? 'num' : '', 'aria-sort': active ? (sort.down ? 'descending' : 'ascending') : 'none' }, button);
+  })));
+  $('files').tBodies[0].replaceChildren(...rows.slice(0, limit).map((f) => {
+    const open = el('button', { type: 'button', className: 'link', textContent: f.path });
+    const row = el('tr', { className: f === selected ? 'pick on' : 'pick' },
+      el('td', { className: 'path' }, open),
+      ...[f.score, f.changes, f.fixes, f.lines, f.people].map((n) => el('td', { className: 'num', textContent: fmt(n) })),
+      el('td', { textContent: `${f.authors[0].name} (${pct(f.authors[0].share)})` }),
+      el('td', { textContent: date(f.lastChanged) }));
+    row.onclick = () => select(f);
+    return row;
+  }));
+  $('more').hidden = rows.length <= limit;
+}
+$('more').onclick = () => { limit += 100; draw(); };
+
+function draw() {
+  const query = $('search').value.trim().toLowerCase();
+  const kind = $('kind').value;
+  const files = report.hotspots.filter((f) => (!kind || f.category === kind) && f.path.toLowerCase().includes(query));
+  drawMap(files);
+  drawLegend();
+  drawTable(files);
+  drawDetail();
+}
+for (const kind of new Set(report.hotspots.map((f) => f.category))) $('kind').append(el('option', { value: kind, textContent: { source: 'Source', test: 'Tests', config: 'Config', docs: 'Docs', other: 'Other' }[kind] }));
+$('search').oninput = $('kind').onchange = draw;
+dark.onchange = draw;
+let resizing;
+addEventListener('resize', () => { cancelAnimationFrame(resizing); resizing = requestAnimationFrame(draw); });
+
+// Commits per week
+{
+  const weeks = report.activity, peak = Math.max(...weeks.map((w) => w.commits), 1), ns = 'http://www.w3.org/2000/svg';
+  const svg = $('weeks');
+  svg.setAttribute('viewBox', `0 0 ${weeks.length * 10} 100`);
+  weeks.forEach((w, i) => {
+    const g = document.createElementNS(ns, 'g');
+    const bar = (cls, attrs) => { const r = document.createElementNS(ns, 'rect'); r.setAttribute('class', cls); for (const [k, v] of Object.entries(attrs)) r.setAttribute(k, v); g.append(r); };
+    const height = (w.commits / peak) * 98;
+    bar('hit', { x: i * 10, y: 0, width: 10, height: 100, fill: 'transparent' });
+    bar('bar', { x: i * 10 + 1, y: 100 - height, width: 8, height });
+    g.onpointermove = (e) => showTip(e, `${fmt(w.commits)} commits`, `Week ${w.week.slice(6)} of ${w.week.slice(0, 4)}`);
+    g.onpointerleave = hideTip;
+    svg.append(g);
+  });
+  $('pace').textContent = `The busiest week had ${fmt(peak)}.`;
+  $('from').textContent = date(report.window.since);
+  $('to').textContent = date(report.window.until);
+}
+
+function fill(id, header, rows, empty) {
+  if (!rows.length) return $(id).replaceChildren(el('tbody', {}, el('tr', {}, el('td', { className: 'muted', textContent: empty }))));
+  $(id).replaceChildren(
+    el('thead', {}, el('tr', {}, ...header.map(([textContent, className]) => el('th', { textContent, className: className === 'num' ? 'num' : '' })))),
+    el('tbody', {}, ...rows.map((r) => el('tr', {}, ...r.map((textContent, i) => el('td', { textContent, className: header[i][1] }))))));
+}
+fill('pairs', [['File', 'path'], ['File', 'path'], ['Strength', 'num'], ['Times', 'num']],
+  report.coupling.filter((p) => !p.expected).slice(0, 15).map((p) => [p.a, p.b, pct(p.strength), fmt(p.shared)]), 'No surprising pairs found.');
+fill('people', [['Name', ''], ['Commits', 'num'], ['Added', 'num'], ['Deleted', 'num']],
+  report.contributors.slice(0, 15).map((p) => [p.name, fmt(p.commits), '+' + fmt(p.added), '-' + fmt(p.deleted)]), 'Nobody yet.');
+const bus = report.knowledge.busFactor;
+$('bus').textContent = bus ? `Bus factor ${bus}: if the ${bus === 1 ? 'most knowledgeable person' : bus + ' most knowledgeable people'} left, most changed files would have no one who knows them.` : '';
+draw();
+</script>
+</body>
+</html>
