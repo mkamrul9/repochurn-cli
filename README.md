@@ -107,7 +107,14 @@ repochurn --include "src/**" --exclude docs   # gitignore-style patterns
 repochurn -o hotspots.csv                     # also .json, .md and .html
 ```
 
-To install it for good: `npm install --global github:mkamrul9/repochurn-cli`
+To install the `repochurn` command for good:
+
+```bash
+git clone https://github.com/mkamrul9/repochurn-cli
+cd repochurn-cli
+npm ci
+npm install --global .
+```
 
 ## Does the ranking mean anything?
 
