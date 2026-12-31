@@ -1,11 +1,12 @@
 # repochurn
 
+[![npm](https://img.shields.io/npm/v/repochurn-cli)](https://www.npmjs.com/package/repochurn-cli)
 [![CI](https://github.com/mkamrul9/repochurn-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/mkamrul9/repochurn-cli/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/mkamrul9/repochurn-cli/blob/main/LICENSE)
 
 **Find the files that cost you the most, and what you forgot to change.**
 
-Your git history already knows which files keep breaking, which ones always change together, and who understands them. `repochurn` reads it and tells you in a few seconds.
+Your git history already knows which files keep breaking, which ones always change together, and who understands them. `repochurn` is a command-line tool that finds code hotspots, code churn, hidden links between files and bus-factor risks in a few seconds.
 
 ```bash
 npx repochurn-cli
@@ -13,7 +14,16 @@ npx repochurn-cli
 
 Run it inside any git repository. It works offline, in any language, with no account, token or setup. You need Node.js 22.12 or newer and git.
 
-![Report for vitejs/vite: a treemap where the biggest, strongest coloured boxes are the hotspots](docs/report.png)
+![Report for vitejs/vite: a treemap where the biggest, strongest coloured boxes are the hotspots](https://raw.githubusercontent.com/mkamrul9/repochurn-cli/main/docs/report.png)
+
+| You ask | You run |
+|---|---|
+| Which files should we refactor or test first? | `npx repochurn-cli` |
+| Did I forget a file? Who should review this? | `npx repochurn-cli check` |
+| What is the story of this file? | `npx repochurn-cli explain src/app.ts` |
+| Can I show this to my team? | `npx repochurn-cli report --open` |
+
+New here? The [guide](https://github.com/mkamrul9/repochurn-cli/blob/main/docs/GUIDE.md) takes ten minutes. To type just `repochurn`, install it once with `npm install --global repochurn-cli`.
 
 ## Check a branch before you merge it
 
@@ -107,12 +117,6 @@ repochurn --include "src/**" --exclude docs   # gitignore-style patterns
 repochurn -o hotspots.csv                     # also .json, .md and .html
 ```
 
-To install the `repochurn` command for good:
-
-```bash
-npm install --global repochurn-cli
-```
-
 ## Does the ranking mean anything?
 
 You can test that on your own code. `repochurn backtest` ranks files using only the history up to a past date, then counts where bug fixes landed afterwards. These are the ten top files in six projects, ranked in January 2026 and checked against the rest of the year:
@@ -162,8 +166,9 @@ Everything runs on your computer. The only network access is `git clone`, when y
 
 ## More
 
-- [How it works](docs/PROJECT_OVERVIEW.md): formulas, limits and code layout
-- [Changelog](CHANGELOG.md), including how to upgrade from version 2
-- [Contributing](CONTRIBUTING.md)
+- [Guide](https://github.com/mkamrul9/repochurn-cli/blob/main/docs/GUIDE.md): first steps, recipes and troubleshooting
+- [How it works](https://github.com/mkamrul9/repochurn-cli/blob/main/docs/PROJECT_OVERVIEW.md): formulas, limits and code layout
+- [Changelog](https://github.com/mkamrul9/repochurn-cli/blob/main/CHANGELOG.md), including how to upgrade from version 2
+- [Contributing](https://github.com/mkamrul9/repochurn-cli/blob/main/CONTRIBUTING.md)
 
 MIT licensed.

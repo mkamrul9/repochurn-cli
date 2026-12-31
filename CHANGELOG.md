@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.1
+
+- Added a [guide](docs/GUIDE.md) with first steps, recipes and troubleshooting.
+- Clearer README, npm description and keywords. The tool itself has not changed.
+
 ## 3.0.0
 
 Version 3 reads git history directly instead of sampling the GitHub API.
