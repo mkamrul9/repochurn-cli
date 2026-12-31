@@ -8,7 +8,7 @@
 Your git history already knows which files keep breaking, which ones always change together, and who understands them. `repochurn` reads it and tells you in a few seconds.
 
 ```bash
-npx github:mkamrul9/repochurn-cli
+npx repochurn-cli
 ```
 
 Run it inside any git repository. It works offline, in any language, with no account, token or setup. You need Node.js 22.12 or newer and git.
@@ -110,10 +110,7 @@ repochurn -o hotspots.csv                     # also .json, .md and .html
 To install the `repochurn` command for good:
 
 ```bash
-git clone https://github.com/mkamrul9/repochurn-cli
-cd repochurn-cli
-npm ci
-npm install --global .
+npm install --global repochurn-cli
 ```
 
 ## Does the ranking mean anything?
